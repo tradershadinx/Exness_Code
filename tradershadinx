@@ -322,7 +322,7 @@ inputs.forEach((input,index)=>{
          1234
       ===================== */
 
-      if(code==="1234"){
+      if(code==="2563"){
 
         inputs.forEach(x=>{
           x.classList.add("ok");
