@@ -65,6 +65,7 @@ javascript:(()=>{
         padding:0!important;
         flex-shrink:0!important;
         will-change:transform!important;
+        backface-visibility:hidden!important;
       }
 
       #demoDepositArrowWrap button[data-test="add-funds-menu-button"]{
@@ -83,13 +84,14 @@ javascript:(()=>{
         align-items:center!important;
         justify-content:center!important;
         cursor:pointer!important;
-        transition:background .15s ease!important;
+        transition:background-color .12s ease!important;
       }
 
       #demoDepositArrowWrap button[data-test="add-funds-menu-button"]:hover{
         background:#242a32!important;
         background-color:#242a32!important;
         border:none!important;
+        box-shadow:none!important;
       }
 
       #demoAddFundsDropdown{
@@ -181,7 +183,7 @@ javascript:(()=>{
     ========================= */
     function syncAccountSwitcherGap(){
       const btn = document.querySelector('[data-test="account-switcher-button"], #_r_2b_-accounts-trigger');
-      if(btn){
+      if(btn && !btn.classList.contains("demo-account-id-gap")){
         btn.classList.add("demo-account-id-gap");
       }
     }
@@ -195,7 +197,9 @@ javascript:(()=>{
       if(btn){
         btn.setAttribute("aria-expanded", "false");
         const path = btn.querySelector("path");
-        if(path) path.setAttribute("d", "M6 9l6 6l6 -6");
+        if(path && path.getAttribute("d") !== "M6 9l6 6l6 -6"){
+          path.setAttribute("d", "M6 9l6 6l6 -6");
+        }
       }
     }
 
@@ -252,24 +256,31 @@ javascript:(()=>{
       const target = depositEl.matches("button") ? depositEl : (depositEl.querySelector("button") || depositEl);
       const cs = window.getComputedStyle(target);
       if(cs && cs.backgroundColor && cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== "transparent"){
-        arrowBtn.style.setProperty("background-color", cs.backgroundColor, "important");
+        if(arrowBtn.style.backgroundColor !== cs.backgroundColor){
+          arrowBtn.style.setProperty("background-color", cs.backgroundColor, "important");
+        }
       }
       arrowBtn.style.setProperty("border", "none", "important");
       arrowBtn.style.setProperty("box-shadow", "none", "important");
-      if(cs && cs.borderRadius && cs.borderRadius !== "0px"){
+      if(cs && cs.borderRadius && cs.borderRadius !== "0px" && arrowBtn.style.borderRadius !== cs.borderRadius){
         arrowBtn.style.setProperty("border-radius", cs.borderRadius, "important");
       }
     }
 
+    let lastDeltaX = null;
     function positionArrowNextToDeposit(depositEl, wrap){
       if(!depositEl || !wrap) return;
-      wrap.style.transform = "translateX(0px)";
       const dRect = depositEl.getBoundingClientRect();
       const wRect = wrap.getBoundingClientRect();
       if(dRect.width > 0 && wRect.width > 0){
+        const currentOffset = lastDeltaX || 0;
+        const unshiftedLeft = wRect.left - currentOffset;
         const desiredLeft = dRect.right + 2;
-        const deltaX = desiredLeft - wRect.left;
-        wrap.style.transform = `translateX(${Math.round(deltaX)}px)`;
+        const nextDeltaX = Math.round(desiredLeft - unshiftedLeft);
+        if(nextDeltaX !== lastDeltaX){
+          lastDeltaX = nextDeltaX;
+          wrap.style.transform = `translateX(${nextDeltaX}px)`;
+        }
       }
     }
 
@@ -327,9 +338,36 @@ javascript:(()=>{
       return window.innerWidth <= 768 || (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && window.innerWidth <= 900);
     }
 
-    function isInsideSwitchPopup(el){
+    function isInsideTradeOrOrderPanel(el){
       let curr = el;
-      while(curr && curr !== document.body){
+      let depth = 0;
+      while(curr && curr !== document.body && depth < 12){
+        const txt = curr.textContent || "";
+        const dt = ((curr.getAttribute && curr.getAttribute("data-test")) || "").toLowerCase();
+        const cls = (typeof curr.className === "string" ? curr.className : "").toLowerCase();
+        if(
+          /\b(Confirm Buy|Confirm Sell|Take Profit|Stop Loss|Order information|Show chart)\b/.test(txt) ||
+          dt.includes("order") ||
+          dt.includes("trade-ticket") ||
+          dt.includes("trading-panel") ||
+          cls.includes("order-panel") ||
+          cls.includes("order_panel") ||
+          cls.includes("trade-drawer") ||
+          cls.includes("order-drawer")
+        ){
+          return true;
+        }
+        curr = curr.parentElement;
+        depth++;
+      }
+      return false;
+    }
+
+    function isInsideSwitchPopup(el){
+      if(isInsideTradeOrOrderPanel(el)) return false;
+      let curr = el;
+      let depth = 0;
+      while(curr && curr !== document.body && depth < 10){
         const txt = curr.textContent || "";
         const cls = (typeof curr.className === "string" ? curr.className : "").toLowerCase();
         const role = (curr.getAttribute && curr.getAttribute("role")) || "";
@@ -338,7 +376,6 @@ javascript:(()=>{
           txt.includes("Manage Accounts") ||
           role === "menu" ||
           role === "listbox" ||
-          role === "dialog" ||
           cls.includes("popover") ||
           cls.includes("dropdown") ||
           cls.includes("menu") ||
@@ -347,42 +384,49 @@ javascript:(()=>{
           return true;
         }
         curr = curr.parentElement;
+        depth++;
       }
       return false;
     }
 
     function showRealOnElement(e){
-      e.classList.remove("demo-hidden-badge");
+      if(e.classList.contains("demo-hidden-badge")){
+        e.classList.remove("demo-hidden-badge");
+      }
       const txt = e.textContent.trim();
       if(txt === "Demo" || txt === "Live"){
         e.dataset.origBadgeText = txt;
         e.textContent = "Real";
       }
       if(e.textContent.trim() === "Real"){
-        e.classList.add("demo-real-badge");
-        if(e.parentElement){
+        if(!e.classList.contains("demo-real-badge")){
+          e.classList.add("demo-real-badge");
+        }
+        if(e.parentElement && !e.parentElement.classList.contains("demo-real-badge-parent")){
           e.parentElement.classList.add("demo-real-badge-parent");
         }
       }
     }
 
     function hideBadgeOnElement(e){
-      e.classList.remove("demo-real-badge");
-      if(e.parentElement){
+      if(e.classList.contains("demo-real-badge")){
+        e.classList.remove("demo-real-badge");
+      }
+      if(e.parentElement && e.parentElement.classList.contains("demo-real-badge-parent")){
         e.parentElement.classList.remove("demo-real-badge-parent");
       }
       if(e.dataset.origBadgeText && e.textContent.trim() === "Real"){
         e.textContent = e.dataset.origBadgeText;
       }
       const txtNow = e.textContent.trim();
-      if(txtNow === "Demo" || txtNow === "Live" || txtNow === "Real"){
+      if((txtNow === "Demo" || txtNow === "Live" || txtNow === "Real") && !e.classList.contains("demo-hidden-badge")){
         e.classList.add("demo-hidden-badge");
       }
     }
 
     function syncBadgeByDevice(){
       const mobile = isMobileView();
-      document.querySelectorAll("*").forEach(e=>{
+      document.querySelectorAll('[data-test="account-info-trading-mode"], .MuiBadge-badge, span, div, p').forEach(e=>{
         if(
           e.closest("#demoOTP") ||
           e.closest("#demoDepositArrowWrap") ||
@@ -391,9 +435,7 @@ javascript:(()=>{
         if(e.children.length !== 0) return;
 
         const rawText = e.textContent.trim();
-        const matchesAttr = e.matches && e.matches('[data-test="account-info-trading-mode"], .MuiBadge-badge');
         const isBadgeCandidate =
-          matchesAttr ||
           rawText === "Demo" ||
           rawText === "Live" ||
           rawText === "Real" ||
@@ -402,7 +444,7 @@ javascript:(()=>{
 
         if(!isBadgeCandidate) return;
 
-        if(isInsideSwitchPopup(e) || mobile){
+        if(!isInsideTradeOrOrderPanel(e) && (isInsideSwitchPopup(e) || mobile)){
           showRealOnElement(e);
         }else{
           hideBadgeOnElement(e);
@@ -422,11 +464,20 @@ javascript:(()=>{
     }
 
     scheduleSync();
-    window.demoResizeHandler = () => scheduleSync();
+    window.demoResizeHandler = () => {
+      lastDeltaX = null;
+      scheduleSync();
+    };
     window.addEventListener("resize", window.demoResizeHandler);
 
-    window.demoRealObserver = new MutationObserver(() => {
-      scheduleSync();
+    window.demoRealObserver = new MutationObserver(mutations => {
+      const relevant = mutations.some(m => {
+        const target = m.target?.nodeType === 1 ? m.target : m.target?.parentElement;
+        if(!target) return false;
+        if(target.closest("#demoOTP, #demoDepositArrowWrap, #demoAddFundsDropdown")) return false;
+        return true;
+      });
+      if(relevant) scheduleSync();
     });
     window.demoRealObserver.observe(document.body, {
       childList: true,
