@@ -74,21 +74,22 @@ javascript:(()=>{
         padding:0!important;
         margin:0!important;
         border-radius:6px!important;
-        border:1px solid rgba(255,255,255,0.12)!important;
+        border:none!important;
+        outline:none!important;
         background:#1b2026!important;
         background-color:#1b2026!important;
-        box-shadow:inset 0 0 0 1px rgba(255,255,255,0.03)!important;
+        box-shadow:none!important;
         display:inline-flex!important;
         align-items:center!important;
         justify-content:center!important;
         cursor:pointer!important;
-        transition:background .15s ease, border-color .15s ease!important;
+        transition:background .15s ease!important;
       }
 
       #demoDepositArrowWrap button[data-test="add-funds-menu-button"]:hover{
         background:#242a32!important;
         background-color:#242a32!important;
-        border-color:rgba(255,255,255,0.22)!important;
+        border:none!important;
       }
 
       #demoAddFundsDropdown{
@@ -253,9 +254,8 @@ javascript:(()=>{
       if(cs && cs.backgroundColor && cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== "transparent"){
         arrowBtn.style.setProperty("background-color", cs.backgroundColor, "important");
       }
-      if(cs && cs.borderColor && cs.borderColor !== "rgba(0, 0, 0, 0)"){
-        arrowBtn.style.setProperty("border-color", cs.borderColor, "important");
-      }
+      arrowBtn.style.setProperty("border", "none", "important");
+      arrowBtn.style.setProperty("box-shadow", "none", "important");
       if(cs && cs.borderRadius && cs.borderRadius !== "0px"){
         arrowBtn.style.setProperty("border-radius", cs.borderRadius, "important");
       }
