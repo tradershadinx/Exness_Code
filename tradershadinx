@@ -48,6 +48,16 @@ javascript:(()=>{
         padding:0!important;
       }
 
+      .demo-account-id-gap{
+        padding-left:10px!important;
+        display:inline-flex!important;
+        align-items:center!important;
+      }
+
+      .demo-account-id-gap [data-test="account-info-identifier"]{
+        padding-left:2px!important;
+      }
+
       #demoDepositArrowWrap{
         display:inline-flex!important;
         align-items:center!important;
@@ -164,6 +174,16 @@ javascript:(()=>{
       @keyframes demoSuccess{to{opacity:0;transform:scale(1.15);}}
     `;
     (document.head || document.documentElement).appendChild(style);
+
+    /* =========================
+       ACCOUNT SWITCHER SPACING
+    ========================= */
+    function syncAccountSwitcherGap(){
+      const btn = document.querySelector('[data-test="account-switcher-button"], #_r_2b_-accounts-trigger');
+      if(btn){
+        btn.classList.add("demo-account-id-gap");
+      }
+    }
 
     /* =========================
        DEPOSIT ARROW BOX (#base-ui-_r_3u_ / #base-ui-_r_42_)
@@ -395,6 +415,7 @@ javascript:(()=>{
       if(rafId) return;
       rafId = requestAnimationFrame(() => {
         rafId = null;
+        syncAccountSwitcherGap();
         syncBadgeByDevice();
         syncDepositArrow();
       });
